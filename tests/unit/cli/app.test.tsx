@@ -1,10 +1,19 @@
 import { stripVTControlCharacters } from 'node:util';
 
+import chalk from 'chalk';
 import { cleanup, render } from 'ink-testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import cli from '../../../packages/cli/package.json' with { type: 'json' };
 import { App } from '../../../packages/cli/src/tui/app.js';
+
+const originalColorLevel = chalk.level;
+
+function visibleLines(frame: string) {
+  return stripVTControlCharacters(frame)
+    .split('\n')
+    .map((line) => line.trimEnd());
+}
 
 async function renderInteractiveApp() {
   const { stdin, stdout, lastFrame } = render(<App />);
@@ -13,7 +22,10 @@ async function renderInteractiveApp() {
 }
 
 describe('App', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    chalk.level = originalColorLevel;
+  });
 
   it('leaves blank space between the workspace header and the prompt', () => {
     const { lastFrame } = render(<App />);
@@ -114,4 +126,59 @@ describe('App', () => {
 
     await vi.waitFor(() => expect(stdin.listenerCount('readable')).toBe(0));
   });
+
+  it.each([1, 2, 3] as const)(
+    'keeps the same content, line count and draft behavior at color level %i',
+    async (colorLevel) => {
+      chalk.level = 1;
+      const terminal = render(<App />);
+      const expected = visibleLines(terminal.lastFrame() ?? '');
+      terminal.unmount();
+
+      chalk.level = colorLevel;
+      const { stdin, lastFrame } = render(<App />);
+      expect(visibleLines(lastFrame() ?? '')).toEqual(expected);
+
+      await vi.waitFor(() => expect(stdin.listenerCount('readable')).toBeGreaterThan(0));
+      stdin.write('test');
+      stdin.write('\u001B[D');
+      stdin.write('s');
+      await vi.waitFor(() => {
+        const lines = visibleLines(lastFrame() ?? '');
+        expect(lines).toHaveLength(expected.length);
+        expect(lines.join('\n')).toContain('› tesst');
+      });
+    },
+  );
+
+  it('paints the canvas and prompt with distinct truecolor backgrounds', () => {
+    chalk.level = 3;
+    const { lastFrame } = render(<App />);
+    const frame = lastFrame() ?? '';
+    const lines = frame.split('\n');
+    const canvas = '\u001B[48;2;20;20;19m';
+    const prompt = '\u001B[48;2;43;42;39m';
+    const promptLine = lines.find((line) => line.includes('›'));
+
+    expect(lines[0]).toContain(canvas);
+    expect(lines.at(-1)).toContain(canvas);
+    expect(promptLine).toContain(prompt);
+    expect(promptLine).toContain('\u001B[7m');
+    expect(frame).not.toContain('\u001B[2m');
+  });
+
+  it.each([1, 2] as const)(
+    'uses ANSI accents and inherits backgrounds at level %i',
+    (colorLevel) => {
+      chalk.level = colorLevel;
+      const { lastFrame } = render(<App />);
+      const frame = lastFrame() ?? '';
+
+      expect(frame).toContain('\u001B[35m');
+      expect(frame).toContain('\u001B[33m');
+      expect(frame).toContain('\u001B[7m');
+      // eslint-disable-next-line no-control-regex -- Reject explicit backgrounds and extended colors.
+      expect(frame).not.toMatch(/\u001B\[(?:38;|48;|4[0-9]m|10[0-7]m)/);
+    },
+  );
 });

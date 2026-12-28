@@ -4,6 +4,8 @@ import { Box, Text, useInput, usePaste, useStdin, useWindowSize, type Key } from
 import { useState } from 'react';
 import stringWidth from 'string-width';
 
+import { useTheme } from './context/theme-provider.js';
+
 type Draft = {
   text: string;
   cursor: number;
@@ -51,6 +53,7 @@ function edit(draft: Draft, input: string, key: Key): Draft {
 }
 
 export function PromptInput() {
+  const { colors } = useTheme();
   const { isRawModeSupported } = useStdin();
   const { columns, rows } = useWindowSize();
   const [{ text, cursor }, setDraft] = useState<Draft>({ text: '', cursor: 0 });
@@ -78,23 +81,24 @@ export function PromptInput() {
     stringWidth(before),
     available - Math.min(stringWidth(after), Math.floor(available / 2)),
   );
+  const foreground = text ? colors.text.primary : colors.input.placeholder;
 
   return (
-    <Box backgroundColor="#202020" paddingY={rows < 6 ? 0 : 1}>
+    <Box backgroundColor={colors.input.background} paddingY={rows < 6 ? 0 : 1}>
       <Box flexShrink={0}>
-        <Text bold color="whiteBright">
+        <Text bold color={colors.input.marker}>
           ›{' '}
         </Text>
         <Box width={leftWidth}>
-          <Text color="whiteBright" wrap="truncate-start">
+          <Text color={foreground} wrap="truncate-start">
             {before}
           </Text>
         </Box>
-        <Text color="whiteBright" inverse={isRawModeSupported}>
+        <Text color={foreground} inverse={isRawModeSupported}>
           {current}
         </Text>
       </Box>
-      <Text color={text ? 'whiteBright' : '#aaaaaa'} wrap="truncate-end">
+      <Text color={foreground} wrap="truncate-end">
         {after}
       </Text>
     </Box>
