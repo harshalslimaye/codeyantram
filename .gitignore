@@ -155,3 +155,23 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# SQLite runtime data and sidecar files
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.swp
+
+# OS-generated files
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
