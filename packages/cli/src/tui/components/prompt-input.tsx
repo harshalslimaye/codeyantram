@@ -4,7 +4,7 @@ import { Box, Text, useInput, usePaste, useStdin, useWindowSize, type Key } from
 import { useState } from 'react';
 import stringWidth from 'string-width';
 
-import { useTheme } from './context/theme-provider.js';
+import { useTheme } from '../context/theme-provider.js';
 
 type Draft = {
   text: string;
