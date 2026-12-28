@@ -4,6 +4,7 @@ import { sep } from 'node:path';
 import { Box, Text, useApp, useInput, useStdin, useWindowSize } from 'ink';
 
 import cli from '../../package.json' with { type: 'json' };
+import { ThemeProvider, useTheme } from './context/theme-provider.js';
 import { PromptInput } from './prompt-input.js';
 
 function workingDirectory() {
@@ -15,6 +16,15 @@ function workingDirectory() {
 }
 
 export function App() {
+  return (
+    <ThemeProvider>
+      <ThemedRoot />
+    </ThemeProvider>
+  );
+}
+
+function ThemedRoot() {
+  const { colors } = useTheme();
   const { exit } = useApp();
   const { isRawModeSupported } = useStdin();
   const { columns, rows } = useWindowSize();
@@ -31,22 +41,29 @@ export function App() {
   );
 
   return (
-    <Box flexDirection="column" height={rows} paddingY={compact ? 0 : 1}>
+    <Box
+      backgroundColor={colors.background}
+      flexDirection="column"
+      height={rows}
+      paddingY={compact ? 0 : 1}
+    >
       <Box flexDirection="column" paddingLeft={compact ? 0 : 2}>
         <Text wrap="truncate">
-          {columns >= 24 && <Text color="blueBright">{'>_ '}</Text>}
-          <Text bold>CodeYantram</Text>
-          <Text dimColor> (v{cli.version})</Text>
+          {columns >= 24 && <Text color={colors.brand.primary}>{'>_ '}</Text>}
+          <Text bold color={colors.text.primary}>
+            CodeYantram
+          </Text>
+          <Text color={colors.text.muted}> (v{cli.version})</Text>
         </Text>
         {!compact && (
           <>
             <Box paddingLeft={3}>
-              <Text dimColor wrap="truncate-start">
+              <Text color={colors.text.secondary} wrap="truncate-start">
                 {directory}
               </Text>
             </Box>
             <Box marginTop={1}>
-              <Text color="blueBright">What are we building today?</Text>
+              <Text color={colors.brand.highlight}>What are we building today?</Text>
             </Box>
           </>
         )}
@@ -59,16 +76,16 @@ export function App() {
         {!compact && (
           <Box>
             <Box flexShrink={0}>
-              <Text color="yellow">Preview</Text>
-              <Text dimColor> · </Text>
+              <Text color={colors.status.preview}>Preview</Text>
+              <Text color={colors.text.muted}> · </Text>
             </Box>
-            <Text color="green" wrap="truncate-start">
+            <Text color={colors.text.secondary} wrap="truncate-start">
               {directory}
             </Text>
           </Box>
         )}
         {isRawModeSupported && (
-          <Text dimColor wrap="truncate">
+          <Text color={colors.text.muted} wrap="truncate">
             {compact ? 'Esc to exit' : 'Esc or Ctrl+C to exit'}
           </Text>
         )}

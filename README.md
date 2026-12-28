@@ -45,6 +45,7 @@ The CLI and server depend on the core package, which provides a UI-independent a
 
 - Node.js 24 LTS and npm.
 - Git.
+- An interactive terminal with ANSI styling support and ANSI styling enabled.
 
 If you use nvm, select the project version with `nvm use`.
 
